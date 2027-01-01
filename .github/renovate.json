@@ -54,7 +54,7 @@
       "customType": "regex",
       "description": "kustomize version in validate.yaml",
       "fileMatch": ["\\.github/workflows/validate\\.yaml"],
-      "matchStrings": ["kustomize-version:\\s+\"(?<currentValue>[^\"]+)\""],
+      "matchStrings": ["KUSTOMIZE_VERSION:\\s+\"(?<currentValue>[^\"]+)\""],
       "depNameTemplate": "kubernetes-sigs/kustomize",
       "datasourceTemplate": "github-releases",
       "extractVersionTemplate": "^kustomize/v(?<version>.+)$"

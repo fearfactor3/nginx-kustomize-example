@@ -71,7 +71,7 @@ kubectl get resourcequota -n nginx-prod
 After 7+ days of production traffic, review CloudWatch Container Insights or Prometheus metrics to validate the resource requests defined in `overlays/prod/deployment.yaml`. When adjusting:
 
 - Update `requests` and `limits` in `overlays/prod/deployment.yaml`
-- Update `overlays/prod/resource-quota.yaml` and `overlays/prod/limit-range.yaml` in lockstep (quota is sized to `maxReplicas × requests + buffer`)
+- Update `overlays/prod/resource-quota.yaml` and `overlays/prod/limit-range.yaml` in lockstep (quota is sized to `(maxReplicas + 2) × resources`, to leave room for rolling updates)
 
 ## Commit Message Format
 
