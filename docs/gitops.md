@@ -60,6 +60,27 @@ kubectl patch application nginx-prod -n argocd \
   --type merge -p '{"operation":{"initiatedBy":{"username":"manual"},"sync":{"revision":"HEAD"}}}'
 ```
 
+## Rolling Back Prod
+
+1. Find the ID of the last good deployment: `argocd app history nginx-prod`
+2. Deploy it again: `argocd app rollback nginx-prod <id>`
+3. Revert the bad commit on `main` with a PR. Until that is merged, the Application shows `OutOfSync`, and `argocd app sync nginx-prod` would deploy the bad version again.
+4. Run `argocd app sync nginx-prod`, so that prod follows `main` again.
+
+Dev syncs automatically, so ArgoCD refuses a rollback there. Revert the commit on `main` instead.
+
+## Alerts
+
+The Prometheus chart that Terraform installs on both clusters has alerts that cover nginx, so this repository adds none:
+
+| Alert | Fires after 15 minutes of |
+| --- | --- |
+| `KubeDeploymentReplicasMismatch` | fewer available pods than wanted |
+| `KubePodCrashLooping` | a container that keeps crashing |
+| `KubeHpaMaxedOut` | running at the maximum of 10 pods |
+
+Nobody is notified yet. Alertmanager uses the chart's default receiver, `null`, which drops every alert. A real receiver, such as email or Slack, belongs in `stacks/prometheus` in the Terraform repository. Until then, look in the Prometheus or Alertmanager UI.
+
 ## Triggering a Dev Sync Manually
 
 Dev syncs automatically on merge, but you can force an immediate sync:
@@ -85,9 +106,20 @@ The prod NetworkPolicy only allows ingress from namespaces labelled `nginx-acces
 kubectl label namespace <namespace> nginx-access=true
 ```
 
-The label covers pods only. Traffic from an AWS load balancer does not come from a namespace, so exposing nginx through one also needs an `ipBlock` rule for the VPC range.
-
 The dev NetworkPolicy allows any pod within the `nginx-dev` namespace (port 8080 only).
+
+## Reaching nginx
+
+nginx is internal by design. Its Service is `ClusterIP`, and it must not get an Ingress or a load balancer.
+
+To test it from your machine, open a temporary tunnel. It uses your own cluster access, and closes when you stop the command:
+
+```shell
+kubectl port-forward -n nginx-prod svc/nginx-service 8080:80
+curl http://localhost:8080   # in a second terminal
+```
+
+For dev, use `-n nginx-dev`. The tunnel does not test the NetworkPolicy. To test that, call `http://nginx-service.nginx-prod` from a pod in a namespace with the `nginx-access` label.
 
 ## Connecting This Repo to argocd-eks-terraform-spacelift-config
 

@@ -1,0 +1,43 @@
+name: Image scan
+
+on:
+  schedule:
+    - cron: "17 6 * * 1" # Mondays
+  pull_request:
+    branches: [main]
+    paths:
+      - base/deployment.yaml
+      - .github/workflows/image-scan.yml
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  # A new version needs a new hash in .github/tool-checksums.txt
+  TRIVY_VERSION: "0.77.0"
+
+jobs:
+  trivy:
+    name: Trivy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Trivy
+        run: |
+          file="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -fsSL -o "/tmp/${file}" "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/${file}"
+          (cd /tmp && grep -F "  ${file}" "${GITHUB_WORKSPACE}/.github/tool-checksums.txt" | sha256sum -c -)
+          tar -xzf "/tmp/${file}" -C /usr/local/bin trivy
+
+      # Fails only when a newer image or package fixes the vulnerability
+      - name: Scan the nginx image
+        run: |
+          image=$(awk '$1 == "image:" { print $2 }' base/deployment.yaml)
+          echo "Scanning ${image:?no image in base/deployment.yaml}"
+          trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$image"
