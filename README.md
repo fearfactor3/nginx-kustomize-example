@@ -2,13 +2,11 @@
 
 A production-ready nginx application deployed to Amazon EKS using Kustomize and ArgoCD GitOps.
 
-> **Before you begin:** Replace `YOUR_ORG` throughout this repository with your actual GitHub organization or username. Search with `grep -r YOUR_ORG .`
-
-[![validate](https://github.com/YOUR_ORG/nginx-kustomize-example/actions/workflows/validate.yaml/badge.svg)](https://github.com/YOUR_ORG/nginx-kustomize-example/actions/workflows/validate.yaml)
+[![validate](https://github.com/fearfactor3/nginx-kustomize-example/actions/workflows/validate.yaml/badge.svg)](https://github.com/fearfactor3/nginx-kustomize-example/actions/workflows/validate.yaml)
 
 ## Overview
 
-This repository manages the deployment of an nginx application to two isolated EKS environments (`dev` and `prod`) provisioned by [argocd-eks-terraform](https://github.com/YOUR_ORG/argocd-eks-terraform). Dev deploys automatically on every merge to `main`; prod requires a manual `argocd app sync nginx-prod`.
+This repository manages the deployment of an nginx application to two isolated EKS environments (`dev` and `prod`) provisioned by [argocd-eks-terraform](https://github.com/fearfactor3/argocd-eks-terraform). Dev deploys automatically on every merge to `main`; prod requires a manual `argocd app sync nginx-prod`.
 
 ## Architecture
 
@@ -49,7 +47,7 @@ Kyverno ClusterPolicies check security standards at admission time: dev reports 
 │   ├── app-prod.yaml         # ArgoCD Application — prod (manual sync)
 │   └── project.yaml          # ArgoCD AppProject — source/destination restrictions
 ├── base/
-│   ├── deployment.yaml       # nginx/nginx-unprivileged:1.27.4, port 8080, securityContext, probes
+│   ├── deployment.yaml       # nginx/nginx-unprivileged:1.30.9, port 8080, securityContext, probes
 │   ├── kustomization.yaml
 │   ├── network-policy.yaml   # Base NetworkPolicy — intra-namespace ingress on port 8080, DNS egress
 │   ├── service.yaml          # ClusterIP, port 80 → targetPort 8080
@@ -61,16 +59,16 @@ Kyverno ClusterPolicies check security standards at admission time: dev reports 
 │   ├── dev/
 │   │   ├── deployment.yaml   # 1 replica, right-sized resources (50m CPU / 64Mi memory)
 │   │   ├── kustomization.yaml
-│   │   ├── namespace.yaml    # PSS restricted enforcement labels
-│   │   └── vpa.yaml          # VPA recommendation-only (updateMode: Off)
+│   │   └── namespace.yaml    # PSS restricted enforcement labels
 │   └── prod/
-│       ├── deployment.yaml   # 3 replicas, topology spread, right-sized resources
+│       ├── deployment.yaml   # Topology spread, right-sized resources (HPA sets replicas)
 │       ├── hpa.yaml          # HPA autoscaling/v2, min 3 / max 10, CPU + memory
 │       ├── kustomization.yaml
+│       ├── limit-range.yaml  # Default and maximum container resources
 │       ├── namespace.yaml    # PSS restricted enforcement labels
 │       ├── network-policy.yaml  # Prod override — label-gated ingress (nginx-access: "true")
 │       ├── pdb.yaml          # PodDisruptionBudget, minAvailable: 2
-│       └── resource-quota.yaml  # ResourceQuota + LimitRange
+│       └── resource-quota.yaml  # ResourceQuota, sized to 12 pods
 ├── docs/
 │   ├── setup.md              # Prerequisites and developer setup
 │   ├── development.md        # Daily workflow and two-layer feedback system
@@ -117,14 +115,13 @@ See [docs/development.md](docs/development.md) for the full minikube workflow.
 
 ### EKS (via ArgoCD)
 
-Update `repoURL` in [argocd/app-dev.yaml](argocd/app-dev.yaml) and [argocd/app-prod.yaml](argocd/app-prod.yaml), then:
+Each cluster runs its own ArgoCD and gets only its own Application. Both targets show the current kubectl context and ask before applying:
 
 ```shell
-kubectl apply -f argocd/project.yaml
-kubectl apply -f argocd/app-dev.yaml
-kubectl apply -f argocd/app-prod.yaml
+make argocd-apply-dev    # with kubectl pointed at argocd-dev
+make argocd-apply-prod   # with kubectl pointed at argocd-prod
 
-# Label namespaces that need access to nginx (ingress controller, monitoring)
+# On the prod cluster, label namespaces that need access to nginx (ingress controller, monitoring)
 kubectl label namespace ingress-nginx nginx-access=true
 kubectl label namespace monitoring nginx-access=true
 

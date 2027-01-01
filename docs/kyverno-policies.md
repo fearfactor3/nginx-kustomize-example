@@ -34,7 +34,7 @@ The standard `nginx` Docker image runs as `root` (uid 0) and binds to port 80. T
 | Port | 80 | 8080 |
 | Kyverno compatible | No | Yes |
 
-This repository uses `nginx/nginx-unprivileged:1.27.4`. The `containerPort` and all probes target port `8080`. The Service `port: 80` is unchanged — only `targetPort` points to `8080`.
+This repository uses `nginx/nginx-unprivileged:1.30.9`. The `containerPort` and all probes target port `8080`. The Service `port: 80` is unchanged — only `targetPort` points to `8080`.
 
 ## Policy Details
 
@@ -47,7 +47,7 @@ Violation example:
 ```yaml
 image: nginx/nginx-unprivileged:latest  # denied
 image: nginx/nginx-unprivileged         # denied (no tag)
-image: nginx/nginx-unprivileged:1.27.4  # allowed
+image: nginx/nginx-unprivileged:1.30.9  # allowed
 ```
 
 ### require-resource-limits
@@ -59,7 +59,7 @@ Violation example:
 ```yaml
 containers:
   - name: nginx
-    image: nginx/nginx-unprivileged:1.27.4
+    image: nginx/nginx-unprivileged:1.30.9
     # no resources block — denied
 ```
 

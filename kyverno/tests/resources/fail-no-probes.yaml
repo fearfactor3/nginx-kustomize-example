@@ -10,7 +10,7 @@ spec:
     runAsGroup: 101
   containers:
     - name: nginx
-      image: nginx/nginx-unprivileged:1.27.4
+      image: nginx/nginx-unprivileged:1.30.9
       ports:
         - containerPort: 8080
       securityContext:

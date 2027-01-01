@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   name: nginx-deployment
 spec:
-  replicas: 3
+  # No replicas here: the HPA owns the count (min 3), and a value would reset it on every sync.
   template:
     spec:
       topologySpreadConstraints:

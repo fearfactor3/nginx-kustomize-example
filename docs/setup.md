@@ -19,16 +19,11 @@ Prerequisites and one-time developer setup for working with this repository.
 ### Install kyverno CLI
 
 ```shell
-# macOS (arm64)
-curl -sSL https://github.com/kyverno/kyverno/releases/download/v1.15.3/kyverno-cli_v1.15.3_darwin_arm64.tar.gz \
-  | tar -xz -C /usr/local/bin kyverno
-
-# macOS (x86_64)
-curl -sSL https://github.com/kyverno/kyverno/releases/download/v1.15.3/kyverno-cli_v1.15.3_darwin_x86_64.tar.gz \
-  | tar -xz -C /usr/local/bin kyverno
-
-# Or via Makefile (Linux/macOS auto-detects arch)
+# Linux/macOS: downloads kyverno and kubeconform and verifies their checksums
 make install-tools
+
+# If /usr/local/bin is not writable
+make install-tools INSTALL_DIR="$HOME/.local/bin"
 ```
 
 ### Install kubeconform (for schema validation)
@@ -56,7 +51,7 @@ This installs two hook types:
 
 ## EKS Cluster Access
 
-The clusters are provisioned by [argocd-eks-terraform](https://github.com/YOUR_ORG/argocd-eks-terraform). To configure kubectl:
+The clusters are provisioned by [argocd-eks-terraform](https://github.com/fearfactor3/argocd-eks-terraform). To configure kubectl:
 
 ```shell
 # Dev cluster
@@ -81,19 +76,19 @@ Spacelift. Do not apply the policies by hand: the next Terraform run would rever
 them. Once the kyverno stack is healthy, register the ArgoCD Applications.
 
 ```shell
-# 1. Create the ArgoCD AppProject
-kubectl apply -f argocd/project.yaml
+# 1. Register each Application on its own cluster (also creates the AppProject).
+#    Both deploy to the cluster ArgoCD runs in, so never apply both to one cluster.
+kubectl config use-context <dev-context>
+make argocd-apply-dev
+kubectl config use-context <prod-context>
+make argocd-apply-prod
 
-# 2. Register the ArgoCD Applications
-kubectl apply -f argocd/app-dev.yaml
-kubectl apply -f argocd/app-prod.yaml
-
-# 3. Label namespaces that need HTTP access to nginx
+# 2. On the prod cluster, label namespaces that need HTTP access to nginx
 #    (ingress controller, monitoring — adjust to match your cluster)
 kubectl label namespace ingress-nginx nginx-access=true
 kubectl label namespace monitoring nginx-access=true
 
-# 4. Watch initial sync
+# 3. Watch initial sync
 kubectl get applications -n argocd -w
 ```
 

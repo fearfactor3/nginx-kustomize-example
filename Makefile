@@ -9,9 +9,10 @@ K8S_VERSION         ?= 1.32.0
 KYVERNO_VERSION     ?= v1.15.3
 KUBECONFORM_VERSION ?= v0.8.0
 KUSTOMIZE_VERSION   ?= 5.8.3
+INSTALL_DIR         ?= /usr/local/bin
 
 .PHONY: all lint build validate test \
-        argocd-apply \
+        argocd-apply-dev argocd-apply-prod \
         apply-dev apply-prod diff-dev diff-prod \
         check-context install-tools \
         pre-commit-install pre-commit help
@@ -32,21 +33,21 @@ validate: ## Schema validation against K8s $(K8S_VERSION) via kubeconform
 	$(KUSTOMIZE) build overlays/prod | $(KUBECONFORM) -strict -summary -ignore-missing-schemas -kubernetes-version $(K8S_VERSION) -schema-location default
 
 test: ## Kyverno CLI policy tests — expect 14 passed, 0 failed
-	@if ! command -v $(KYVERNO) > /dev/null 2>&1; then \
-		echo "warning: kyverno not found — skipping policy tests (run make install-tools)"; \
-	else \
-		out=$$($(KYVERNO) test kyverno/tests/ --detailed-results 2>&1); rc=$$?; echo "$$out"; \
-		if echo "$$out" | grep -qE 'Excluded|got error'; then \
-			echo "error: a policy rule was skipped or errored instead of being evaluated"; exit 1; \
-		fi; \
-		exit $$rc; \
-	fi
+	@command -v $(KYVERNO) > /dev/null || { echo "error: kyverno not found (run make install-tools)"; exit 1; }
+	@out=$$($(KYVERNO) test kyverno/tests/ --detailed-results 2>&1); rc=$$?; echo "$$out"; \
+	if echo "$$out" | grep -qE 'Excluded|got error'; then \
+		echo "error: a policy rule was skipped or errored instead of being evaluated"; exit 1; \
+	fi; \
+	exit $$rc
 
 ## ── Cluster bootstrap (one-time) ─────────────────────────────────────────────
 
-argocd-apply: ## Apply ArgoCD AppProject + Applications to current kubectl context
+argocd-apply-dev: check-context ## Register the dev Application (run against the dev cluster)
 	$(KUBECTL) apply -f argocd/project.yaml
 	$(KUBECTL) apply -f argocd/app-dev.yaml
+
+argocd-apply-prod: check-context ## Register the prod Application (run against the prod cluster)
+	$(KUBECTL) apply -f argocd/project.yaml
 	$(KUBECTL) apply -f argocd/app-prod.yaml
 
 ## ── Per-environment operations ───────────────────────────────────────────────
@@ -65,19 +66,20 @@ diff-prod: ## Show diff for prod overlay vs current cluster state
 
 check-context:
 	@echo "Current context: $$($(KUBECTL) config current-context)"
-	@printf "Apply to prod? [y/N] " && read ans && [ "$${ans}" = "y" ]
+	@printf "Apply to this cluster? [y/N] " && read ans && [ "$${ans}" = "y" ]
 
 ## ── Local setup ──────────────────────────────────────────────────────────────
 
-install-tools: ## Install kyverno CLI and kubeconform (Linux/macOS)
-	@OS=$$(uname -s | tr '[:upper:]' '[:lower:]'); \
-	ARCH=$$(uname -m | sed 's/x86_64/x86_64/;s/arm64/arm64/'); \
-	curl -sSL "https://github.com/kyverno/kyverno/releases/download/$(KYVERNO_VERSION)/kyverno-cli_$(KYVERNO_VERSION)_$${OS}_$${ARCH}.tar.gz" \
-		| tar -xz -C /usr/local/bin kyverno && echo "kyverno $(KYVERNO_VERSION) installed"
-	@OS=$$(uname -s | tr '[:upper:]' '[:lower:]'); \
-	ARCH=$$(uname -m | sed 's/x86_64/amd64/;s/arm64/arm64/'); \
-	curl -sSL "https://github.com/yannh/kubeconform/releases/download/$(KUBECONFORM_VERSION)/kubeconform-$${OS}-$${ARCH}.tar.gz" \
-		| tar -xz -C /usr/local/bin kubeconform && echo "kubeconform $(KUBECONFORM_VERSION) installed"
+install-tools: ## Install kyverno CLI and kubeconform (Linux/macOS), checksum-verified
+	@set -e; sums="$(CURDIR)/.github/tool-checksums.txt"; cd "$$(mktemp -d)"; \
+	os=$$(uname -s | tr '[:upper:]' '[:lower:]'); \
+	arch=$$(uname -m | sed 's/aarch64/arm64/'); goarch=$$(echo "$$arch" | sed 's/x86_64/amd64/'); \
+	kyv="kyverno-cli_$(KYVERNO_VERSION)_$${os}_$${arch}.tar.gz"; kc="kubeconform-$${os}-$${goarch}.tar.gz"; \
+	curl -fsSLO "https://github.com/kyverno/kyverno/releases/download/$(KYVERNO_VERSION)/$$kyv"; \
+	curl -fsSLO "https://github.com/yannh/kubeconform/releases/download/$(KUBECONFORM_VERSION)/$$kc"; \
+	for f in "$$kyv" "$$kc"; do grep -F "  $$f" "$$sums" | shasum -a 256 -c -; done; \
+	tar -xzf "$$kyv" -C "$(INSTALL_DIR)" kyverno; \
+	tar -xzf "$$kc" -C "$(INSTALL_DIR)" kubeconform
 
 pre-commit-install: ## Install pre-commit hooks into .git/hooks
 	pre-commit install --install-hooks

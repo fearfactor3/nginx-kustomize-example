@@ -4,7 +4,7 @@ How ArgoCD manages deployments from this repository to EKS.
 
 ## How It Works
 
-ArgoCD polls this repository's `main` branch and reconciles the cluster state against the rendered Kustomize output. Two Applications are registered — one per environment:
+ArgoCD polls this repository's `main` branch and reconciles the cluster state against the rendered Kustomize output. Each cluster runs its own ArgoCD and has one Application registered:
 
 | Application | Overlay path | Cluster namespace | Cluster |
 |---|---|---|---|
@@ -33,14 +33,6 @@ Both Applications belong to the `nginx` AppProject ([argocd/project.yaml](../arg
 - **Source restriction** — only this repository's URL is permitted
 - **Destination restriction** — deployments only to `nginx-dev` and `nginx-prod` namespaces on the in-cluster server
 - **Resource whitelist** — only the resource types used by this repo can be managed (Deployment, Service, ServiceAccount, HPA, PDB, NetworkPolicy, ResourceQuota, LimitRange, Namespace)
-
-Apply the AppProject before the Applications:
-
-```shell
-kubectl apply -f argocd/project.yaml
-kubectl apply -f argocd/app-dev.yaml
-kubectl apply -f argocd/app-prod.yaml
-```
 
 ## Viewing Sync Status
 
@@ -78,12 +70,11 @@ argocd app sync nginx-dev
 
 ## Applying the Applications
 
-Before applying, update `repoURL` in [argocd/app-dev.yaml](../argocd/app-dev.yaml) and [argocd/app-prod.yaml](../argocd/app-prod.yaml) with the actual GitHub URL of this repository.
+Both Applications deploy to the cluster that ArgoCD runs in, so register each one only on its own cluster. Each target applies the AppProject first, and shows the current kubectl context and asks before applying:
 
 ```shell
-kubectl apply -f argocd/project.yaml
-kubectl apply -f argocd/app-dev.yaml
-kubectl apply -f argocd/app-prod.yaml
+make argocd-apply-dev    # with kubectl pointed at argocd-dev
+make argocd-apply-prod   # with kubectl pointed at argocd-prod
 ```
 
 ## NetworkPolicy — Granting Namespace Access
@@ -104,7 +95,7 @@ The `argocd-eks-terraform` stack has an `argocd_source_repo` variable (currently
 In `argocd-eks-terraform/stacks/argo-cd/dev.tfvars` and `prod.tfvars`:
 
 ```hcl
-argocd_source_repo = "https://github.com/YOUR_ORG/nginx-kustomize-example.git"
+argocd_source_repo = "https://github.com/fearfactor3/nginx-kustomize-example.git"
 ```
 
 Apply via Spacelift or `tofu apply` in the `stacks/argo-cd/` directory.
@@ -116,6 +107,6 @@ Each environment gets its own namespace with Pod Security Standards `restricted`
 | Namespace | Replicas | HPA | PDB | ResourceQuota |
 | --- | --- | --- | --- | --- |
 | `nginx-dev` | 1 | — | — | — |
-| `nginx-prod` | 3 (min) | 3–10 | minAvailable: 2 | 12 pods, 1500m CPU, 1280Mi memory |
+| `nginx-prod` | 3 (min) | 3–10 | minAvailable: 2 | 12 pods, 1800m CPU, 1536Mi memory |
 
 Namespaces are created by the `namespace.yaml` resources in each overlay. ArgoCD's `CreateNamespace=true` also creates them on first sync if applied before the namespace manifests.
