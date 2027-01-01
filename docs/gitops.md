@@ -143,6 +143,6 @@ Each environment gets its own namespace with Pod Security Standards `restricted`
 | Namespace | Replicas | HPA | PDB | ResourceQuota |
 | --- | --- | --- | --- | --- |
 | `nginx-dev` | 1 | — | — | — |
-| `nginx-prod` | 3 (min) | 3–10 | minAvailable: 2 | 12 pods, 1800m CPU, 1536Mi memory |
+| `nginx-prod` | 3 (min) | 3–10 | maxUnavailable: 1 | 12 pods, 1800m CPU, 1536Mi memory |
 
 Namespaces are created by the `namespace.yaml` resources in each overlay. ArgoCD's `CreateNamespace=true` also creates them on first sync if applied before the namespace manifests.
