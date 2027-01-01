@@ -130,7 +130,7 @@ argocd app sync nginx-prod
 kubectl get applications -n argocd -w
 ```
 
-There is no Ingress yet, so nginx is reachable only from inside the cluster.
+nginx is internal by design: it has no Ingress or load balancer. To test it from your machine, see [Reaching nginx](docs/gitops.md#reaching-nginx).
 
 See [docs/gitops.md](docs/gitops.md) for the full GitOps workflow.
 

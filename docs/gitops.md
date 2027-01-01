@@ -106,9 +106,20 @@ The prod NetworkPolicy only allows ingress from namespaces labelled `nginx-acces
 kubectl label namespace <namespace> nginx-access=true
 ```
 
-The label covers pods only. Traffic from an AWS load balancer does not come from a namespace, so exposing nginx through one also needs an `ipBlock` rule for the VPC range.
-
 The dev NetworkPolicy allows any pod within the `nginx-dev` namespace (port 8080 only).
+
+## Reaching nginx
+
+nginx is internal by design. Its Service is `ClusterIP`, and it must not get an Ingress or a load balancer.
+
+To test it from your machine, open a temporary tunnel. It uses your own cluster access, and closes when you stop the command:
+
+```shell
+kubectl port-forward -n nginx-prod svc/nginx-service 8080:80
+curl http://localhost:8080   # in a second terminal
+```
+
+For dev, use `-n nginx-dev`. The tunnel does not test the NetworkPolicy. To test that, call `http://nginx-service.nginx-prod` from a pod in a namespace with the `nginx-access` label.
 
 ## Connecting This Repo to argocd-eks-terraform-spacelift-config
 
