@@ -38,7 +38,7 @@ Kyverno ClusterPolicies check security standards at admission time: dev reports 
 ```text
 .
 ├── .github/
-│   ├── linters/              # Linter configs (.yamllint, cspell.json)
+│   ├── linters/              # Linter configs (.yamllint, .markdownlint.json, cspell.json)
 │   ├── renovate.json         # Dependency update rules
 │   ├── tool-checksums.txt    # Hashes for the kubeconform and Kyverno downloads
 │   └── workflows/
@@ -77,7 +77,6 @@ Kyverno ClusterPolicies check security standards at admission time: dev reports 
 │   ├── github-rulesets.md    # Branch protection on main
 │   ├── gitops.md             # ArgoCD GitOps workflow
 │   └── kyverno-policies.md   # Policy reference and test guide
-├── .markdownlint.yaml        # Markdown lint rules
 ├── .pre-commit-config.yaml   # Pre-commit hooks (Layer 1 feedback)
 └── Makefile                  # Local development targets
 ```

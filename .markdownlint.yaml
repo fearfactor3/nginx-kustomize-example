@@ -1,5 +1,0 @@
----
-# Tables and prose are not wrapped
-line-length:
-  line_length: 500
-table-column-style: false
