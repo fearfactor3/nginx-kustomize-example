@@ -26,7 +26,7 @@ All of the following must be green before a PR can merge:
 | `Schema Validation (dev)` | `validate.yaml` | kubeconform K8s 1.32 schema — dev overlay |
 | `Schema Validation (prod)` | `validate.yaml` | kubeconform K8s 1.32 schema — prod overlay |
 | `Kyverno Policy Tests` | `validate.yaml` | kyverno CLI policy test suite |
-| `pre-commit / Pre-commit` | `lint.yml` | pre-commit hooks on the changed files: actionlint, zizmor, betterleaks, kustomize build |
+| `pre-commit / Pre-commit` | `lint.yml` | pre-commit hooks on the changed files: actionlint, zizmor, betterleaks, markdownlint, kustomize build |
 
 ### Why These Rules
 

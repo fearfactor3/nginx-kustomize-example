@@ -38,7 +38,7 @@ make pre-commit-install
 
 This installs two hook types:
 
-- `pre-commit` — runs on every `git commit`: YAML and JSON syntax, whitespace cleanup, large-file guard, branch names, GitHub Actions checks (actionlint, zizmor), secret scan (betterleaks), kustomize build validation
+- `pre-commit` — runs on every `git commit`: YAML and JSON syntax, whitespace cleanup, large-file guard, branch names, GitHub Actions checks (actionlint, zizmor), secret scan (betterleaks), Markdown style (markdownlint), kustomize build validation
 - `commit-msg` — runs on every commit message: enforces conventional commit format (see [development.md](development.md))
 
 ## EKS Cluster Access

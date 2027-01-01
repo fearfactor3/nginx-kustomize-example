@@ -77,6 +77,7 @@ Kyverno ClusterPolicies check security standards at admission time: dev reports 
 │   ├── github-rulesets.md    # Branch protection on main
 │   ├── gitops.md             # ArgoCD GitOps workflow
 │   └── kyverno-policies.md   # Policy reference and test guide
+├── .markdownlint.yaml        # Markdown lint rules
 ├── .pre-commit-config.yaml   # Pre-commit hooks (Layer 1 feedback)
 └── Makefile                  # Local development targets
 ```
@@ -152,5 +153,5 @@ Two-layer feedback system:
 
 | Layer | Tool | Trigger |
 |---|---|---|
-| 1 — Pre-commit | file checks, actionlint, zizmor, betterleaks, commit message, kustomize-build | On every local commit. PRs and pushes to `main` repeat all but the commit message and branch name checks |
+| 1 — Pre-commit | file checks, actionlint, zizmor, betterleaks, markdownlint, commit message, kustomize-build | On every local commit. PRs and pushes to `main` repeat all but the commit message and branch name checks |
 | 2 — CI | yamllint, kustomize build, kubeconform, kyverno test | On every PR |

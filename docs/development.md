@@ -8,7 +8,7 @@ Changes are validated at two points before reaching the cluster:
 
 | Layer | Tool | When | What it checks |
 | --- | --- | --- | --- |
-| 1 — Pre-commit | file checks, actionlint, zizmor, betterleaks, commit message, kustomize-build | Every local commit, and again on PRs and `main` (`lint.yml`) | File syntax, workflow security, secrets, commit message format, overlay renders |
+| 1 — Pre-commit | file checks, actionlint, zizmor, betterleaks, markdownlint, commit message, kustomize-build | Every local commit, and again on PRs and `main` (`lint.yml`) | File syntax, workflow security, secrets, Markdown style, commit message format, overlay renders |
 | 2 — CI | yamllint, kustomize build, kubeconform, kyverno test | Every PR | Style, schema, Kyverno policy correctness |
 
 Fix failures at the lowest layer first. CI repeats the pre-commit hooks, except the commit message and branch name checks, which run only on your machine.
