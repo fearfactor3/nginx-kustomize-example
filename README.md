@@ -39,7 +39,7 @@ Kyverno ClusterPolicies check security standards at admission time: dev reports 
 .
 ├── .github/
 │   ├── renovate.json         # Dependency update rules
-│   ├── tool-checksums.txt    # Hashes for the kubeconform, Kyverno and Trivy downloads
+│   ├── tool-checksums.txt    # Hashes for the kubeconform and Kyverno downloads
 │   └── workflows/
 │       ├── image-scan.yml    # Weekly vulnerability scan of the nginx image
 │       ├── lint.yml          # Pre-commit hooks on the changed files
