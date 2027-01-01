@@ -79,26 +79,30 @@ make argocd-apply-prod   # with kubectl pointed at argocd-prod
 
 ## NetworkPolicy — Granting Namespace Access
 
-The prod NetworkPolicy only allows ingress from namespaces explicitly labelled `nginx-access: "true"`. Apply this label to any namespace that needs to reach nginx (ingress controller, monitoring):
+The prod NetworkPolicy only allows ingress from namespaces labelled `nginx-access: "true"`. On the prod cluster, label each namespace whose pods need to call nginx:
 
 ```shell
-kubectl label namespace ingress-nginx nginx-access=true
-kubectl label namespace monitoring nginx-access=true
+kubectl label namespace <namespace> nginx-access=true
 ```
+
+The label covers pods only. Traffic from an AWS load balancer does not come from a namespace, so exposing nginx through one also needs an `ipBlock` rule for the VPC range.
 
 The dev NetworkPolicy allows any pod within the `nginx-dev` namespace (port 8080 only).
 
-## Connecting This Repo to argocd-eks-terraform
+## Connecting This Repo to argocd-eks-terraform-spacelift-config
 
-The `argocd-eks-terraform` stack has an `argocd_source_repo` variable (currently `"*"`) that controls which repositories ArgoCD is permitted to sync from. Once this repo is wired up, restrict it to this repo's URL:
+Nothing needs to change there for these Applications. They use the `nginx` AppProject, and `argocd/project.yaml` already restricts that project to this repository.
 
-In `argocd-eks-terraform/stacks/argo-cd/dev.tfvars` and `prod.tfvars`:
+The `argocd_source_repo` variable in the `stacks/argo-cd` stack (currently `"*"`) restricts a different project, `platform`. It has no effect on `nginx-dev` or `nginx-prod`.
 
-```hcl
-argocd_source_repo = "https://github.com/fearfactor3/nginx-kustomize-example.git"
-```
+## What the Clusters Must Provide
 
-Apply via Spacelift or `tofu apply` in the `stacks/argo-cd/` directory.
+Some manifests here do nothing unless the cluster supports them:
+
+| Manifest | Needs | Check |
+| --- | --- | --- |
+| `overlays/prod/hpa.yaml` | metrics-server | `kubectl top pods -n nginx-prod` |
+| `network-policy.yaml` | `enableNetworkPolicy` turned on in the VPC CNI add-on | `aws eks describe-addon --cluster-name argocd-prod --addon-name vpc-cni --query addon.configurationValues` |
 
 ## Namespace Isolation
 

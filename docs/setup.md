@@ -16,7 +16,7 @@ Prerequisites and one-time developer setup for working with this repository.
 | `helm` | >= 3.x | `brew install helm` (minikube testing only) |
 | `minikube` | >= 1.33 | `brew install minikube` (optional) |
 
-### Install kyverno CLI
+### Install kyverno CLI and kubeconform
 
 ```shell
 # Linux/macOS: downloads kyverno and kubeconform and verifies their checksums
@@ -26,15 +26,7 @@ make install-tools
 make install-tools INSTALL_DIR="$HOME/.local/bin"
 ```
 
-### Install kubeconform (for schema validation)
-
-```shell
-# macOS
-brew install kubeconform
-
-# Or via Makefile
-make install-tools
-```
+`brew install kubeconform` also works, but installs the latest version instead of the pinned one.
 
 ## Pre-commit Hooks
 
@@ -46,12 +38,12 @@ make pre-commit-install
 
 This installs two hook types:
 
-- `pre-commit` — runs on every `git commit`: YAML and JSON syntax, whitespace cleanup, large-file guard, branch names, GitHub Actions checks (actionlint, zizmor), secret scan (betterleaks), kustomize build validation
+- `pre-commit` — runs on every `git commit`: YAML and JSON syntax, whitespace cleanup, large-file guard, branch names, GitHub Actions checks (actionlint, zizmor), secret scan (betterleaks), Markdown style (markdownlint), kustomize build validation
 - `commit-msg` — runs on every commit message: enforces conventional commit format (see [development.md](development.md))
 
 ## EKS Cluster Access
 
-The clusters are provisioned by [argocd-eks-terraform](https://github.com/fearfactor3/argocd-eks-terraform). To configure kubectl:
+The clusters are provisioned by [argocd-eks-terraform-spacelift-config](https://github.com/fearfactor3/argocd-eks-terraform-spacelift-config) (a private repository). To configure kubectl:
 
 ```shell
 # Dev cluster
@@ -71,7 +63,7 @@ kubectl get applications -n argocd
 ## First-Time Cluster Bootstrap
 
 Kyverno and its ClusterPolicies are applied by the `stacks/kyverno` stack in
-[argocd-eks-terraform](https://github.com/fearfactor3/argocd-eks-terraform) via
+[argocd-eks-terraform-spacelift-config](https://github.com/fearfactor3/argocd-eks-terraform-spacelift-config) via
 Spacelift. Do not apply the policies by hand: the next Terraform run would revert
 them. Once the kyverno stack is healthy, register the ArgoCD Applications.
 
@@ -83,13 +75,11 @@ make argocd-apply-dev
 kubectl config use-context <prod-context>
 make argocd-apply-prod
 
-# 2. On the prod cluster, label namespaces that need HTTP access to nginx
-#    (ingress controller, monitoring — adjust to match your cluster)
-kubectl label namespace ingress-nginx nginx-access=true
-kubectl label namespace monitoring nginx-access=true
+# 2. Start the first prod sync. Dev syncs by itself.
+argocd app sync nginx-prod
 
-# 3. Watch initial sync
+# 3. Watch the sync
 kubectl get applications -n argocd -w
 ```
 
-> **Note:** Prod does not auto-sync. After the initial `kubectl apply`, subsequent deployments require `argocd app sync nginx-prod`. See [gitops.md](gitops.md) for details.
+> **Note:** Prod never auto-syncs. Every deployment, including the first, needs `argocd app sync nginx-prod`. See [gitops.md](gitops.md) for details, including how to let another namespace reach nginx in prod.

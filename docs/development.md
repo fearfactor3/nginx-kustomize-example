@@ -8,10 +8,10 @@ Changes are validated at two points before reaching the cluster:
 
 | Layer | Tool | When | What it checks |
 | --- | --- | --- | --- |
-| 1 — Pre-commit | file checks, actionlint, zizmor, betterleaks, commit message, kustomize-build | Every local commit + PR (`lint.yml`) | File syntax, workflow security, secrets, commit message format, overlay renders |
+| 1 — Pre-commit | file checks, actionlint, zizmor, betterleaks, markdownlint, commit message, kustomize-build | Every local commit, and again on PRs and `main` (`lint.yml`) | File syntax, workflow security, secrets, Markdown style, commit message format, overlay renders |
 | 2 — CI | yamllint, kustomize build, kubeconform, kyverno test | Every PR | Style, schema, Kyverno policy correctness |
 
-Fix failures at the lowest layer first — a pre-commit failure means the issue would also fail CI.
+Fix failures at the lowest layer first. CI repeats the pre-commit hooks, except the commit message and branch name checks, which run only on your machine.
 
 ## Local Validation
 
@@ -46,19 +46,17 @@ helm install kyverno kyverno/kyverno --version 3.5.3 -n kyverno --create-namespa
 # 3. Apply Kyverno ClusterPolicies (minikube only, Terraform applies them on EKS)
 kubectl apply -f kyverno/policies/
 
-# 4. Apply ArgoCD AppProject
-kubectl apply -f argocd/project.yaml
-
 # 4. Deploy and verify
 kubectl apply -k overlays/dev
 kubectl get pods -n nginx-dev
 
-# 5. Confirm a policy violation is blocked (all four policies)
-kubectl apply -f kyverno/tests/resources/fail-latest-tag.yaml
-kubectl apply -f kyverno/tests/resources/fail-root-container.yaml
-kubectl apply -f kyverno/tests/resources/fail-no-limits.yaml
-kubectl apply -f kyverno/tests/resources/fail-no-probes.yaml
-# Expected: Error from server — admission webhook denied the request
+# 5. Confirm Kyverno blocks each violation. The fixtures name the nginx-dev
+#    namespace, where Pod Security would reject them before Kyverno does, so
+#    drop the namespace and send them to default.
+for f in kyverno/tests/resources/fail-*.yaml; do
+  sed '/^  namespace:/d' "$f" | kubectl apply -n default --dry-run=server -f -
+done
+# Expected for each: admission webhook "validate.kyverno.svc-fail" denied the request
 
 # 6. Test prod overlay (HPA, PDB, topology spread, ResourceQuota)
 kubectl apply -k overlays/prod
@@ -68,7 +66,7 @@ kubectl get resourcequota -n nginx-prod
 
 ## Tuning Resource Requests
 
-After 7+ days of production traffic, review CloudWatch Container Insights or Prometheus metrics to validate the resource requests defined in `overlays/prod/deployment.yaml`. When adjusting:
+After 7+ days of production traffic, review the Prometheus metrics to validate the resource requests defined in `overlays/prod/deployment.yaml`. When adjusting:
 
 - Update `requests` and `limits` in `overlays/prod/deployment.yaml`
 - Update `overlays/prod/resource-quota.yaml` and `overlays/prod/limit-range.yaml` in lockstep (quota is sized to `(maxReplicas + 2) × resources`, to leave room for rolling updates)
@@ -103,4 +101,6 @@ docs(docs): update repository structure tree
 - Open a PR against `main`
 - `main` is protected — the `no-commit-to-branch` pre-commit hook blocks commits to it and to branches with other names
 - All CI checks must pass before merge
+- PRs are squash merged, and GitHub then deletes the branch
+- Update `README.md` and `docs/` in the same PR as the change they describe
 - Merging to `main` automatically syncs **dev only** — prod requires a manual `argocd app sync nginx-prod`
