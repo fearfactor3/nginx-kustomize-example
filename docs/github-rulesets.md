@@ -41,6 +41,7 @@ These are repository settings, not part of the ruleset:
 - Squash merging is the only merge method.
 - The squash commit takes the pull request title, which `title / Title` checks. GitHub's default uses the commit message instead when a pull request has one commit.
 - GitHub deletes the branch after the merge.
+- Dependabot alerts are on, because Renovate uses them to find security fixes for GitHub Actions. Dependabot security updates are off, because Renovate opens those pull requests.
 
 ## Bypass Actors
 

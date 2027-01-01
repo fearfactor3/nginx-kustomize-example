@@ -3,7 +3,7 @@ default_install_hook_types: [pre-commit, commit-msg]
 repos:
   # The checks that all repositories share
   - repo: https://github.com/fearfactor3/github-configurations
-    rev: e49791a09498d1b323d0ae9430db83d574dfc8b8  # main, 2027-01-01
+    rev: e49791a09498d1b323d0ae9430db83d574dfc8b8  # main
     hooks:
       - id: standard
       - id: betterleaks-history

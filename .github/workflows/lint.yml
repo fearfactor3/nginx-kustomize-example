@@ -13,4 +13,4 @@ jobs:
   pre-commit:
     permissions:
       contents: read
-    uses: fearfactor3/github-configurations/.github/workflows/pre-commit.yml@fe54ed7745c346790406676a3152b3b45096db62 # main, 2026-12-31
+    uses: fearfactor3/github-configurations/.github/workflows/pre-commit.yml@fe54ed7745c346790406676a3152b3b45096db62 # main

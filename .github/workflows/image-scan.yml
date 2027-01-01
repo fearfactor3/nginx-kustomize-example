@@ -16,6 +16,6 @@ jobs:
   scan:
     permissions:
       contents: read
-    uses: fearfactor3/github-configurations/.github/workflows/image-scan.yml@e3b17380ae526b219b4ed9e5e26c91dc8fe270b6 # main, 2027-01-01
+    uses: fearfactor3/github-configurations/.github/workflows/image-scan.yml@e3b17380ae526b219b4ed9e5e26c91dc8fe270b6 # main
     with:
       manifest: base/deployment.yaml
