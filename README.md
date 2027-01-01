@@ -70,7 +70,7 @@ Kyverno ClusterPolicies check security standards at admission time: dev reports 
 │       ├── limit-range.yaml  # Default and maximum container resources
 │       ├── namespace.yaml    # PSS restricted enforcement labels
 │       ├── network-policy.yaml  # Prod override — label-gated ingress (nginx-access: "true")
-│       ├── pdb.yaml          # PodDisruptionBudget, minAvailable: 2
+│       ├── pdb.yaml          # PodDisruptionBudget, maxUnavailable: 1
 │       └── resource-quota.yaml  # ResourceQuota, sized to 12 pods
 ├── docs/
 │   ├── setup.md              # Prerequisites and developer setup
