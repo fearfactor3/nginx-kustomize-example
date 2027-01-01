@@ -8,10 +8,12 @@ Changes are validated at two points before reaching the cluster:
 
 | Layer | Tool | When | What it checks |
 | --- | --- | --- | --- |
-| 1 — Pre-commit | file checks, actionlint, zizmor, betterleaks, markdownlint, commit message, kustomize-build | Every local commit, and again on PRs and `main` (`lint.yml`) | File syntax, workflow security, secrets, Markdown style, commit message format, overlay renders |
-| 2 — CI | yamllint, kustomize build, kubeconform, kyverno test | Every PR | Style, schema, Kyverno policy correctness |
+| 1 — Pre-commit | file checks, yamllint, markdownlint, actionlint, zizmor, betterleaks, commit message, kustomize-build | Every local commit, and again on PRs and `main` (`lint.yml`) | File syntax, YAML style, workflow security, secrets, Markdown style, commit message format, overlay renders |
+| 2 — CI | pull request title, kustomize build, kubeconform, kyverno test | Every PR | Title format, schema, Kyverno policy correctness |
 
 Fix failures at the lowest layer first. CI repeats the pre-commit hooks, except the commit message and branch name checks, which run only on your machine.
+
+Most hooks and their rules come from the shared `standard` and `kustomize` hooks in [github-configurations](https://github.com/fearfactor3/github-configurations). `.pre-commit-config.yaml` turns them on and adds the commit scopes that this repository allows. To skip a single check, use its own name, such as `SKIP=yamllint git commit`.
 
 ## Local Validation
 
@@ -24,7 +26,7 @@ make all
 Or individually:
 
 ```shell
-make lint      # yamllint style check
+make lint      # every pre-commit hook on all files
 make build     # kustomize build for dev + prod overlays
 make validate  # kubeconform K8s 1.32 schema validation
 make test      # kyverno CLI policy tests — expect 14 passed, 0 failed
@@ -79,7 +81,7 @@ Commits must follow the [Conventional Commits](https://www.conventionalcommits.o
 type(scope): short description
 ```
 
-Enforced by the `conventional-pre-commit` hook at `commit-msg` time. The scope is required.
+Enforced by the `conventional-pre-commit` hook at `commit-msg` time. The scope is required. `pr-title.yml` checks pull request titles against the same types and scopes, with a limit of 72 characters. If you change the scopes, change them in both `.pre-commit-config.yaml` and `pr-title.yml`.
 
 **Allowed types:** `fix`, `feat`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `chore`, `ci`, `revert`
 

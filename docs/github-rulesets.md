@@ -14,7 +14,7 @@ Rulesets are configured via the GitHub API and documented here for auditability.
 | Block force pushes | Enabled (non-fast-forward) |
 | Require linear history | Enabled — the repository allows squash merging only |
 | Require pull request | Enabled, with no approvals required (single maintainer) |
-| Require status checks | All 5 checks must pass; branch must be up to date |
+| Require status checks | All 4 checks must pass; branch must be up to date |
 
 ### Required Status Checks
 
@@ -22,11 +22,10 @@ All of the following must be green before a PR can merge:
 
 | Check | Workflow | What it validates |
 | --- | --- | --- |
-| `YAML Lint` | `validate.yaml` | yamllint style check |
 | `Schema Validation (dev)` | `validate.yaml` | kubeconform K8s 1.32 schema — dev overlay |
 | `Schema Validation (prod)` | `validate.yaml` | kubeconform K8s 1.32 schema — prod overlay |
 | `Kyverno Policy Tests` | `validate.yaml` | kyverno CLI policy test suite |
-| `pre-commit / Pre-commit` | `lint.yml` | pre-commit hooks on the changed files: actionlint, zizmor, betterleaks, markdownlint, kustomize build |
+| `pre-commit / Pre-commit` | `lint.yml` | pre-commit hooks on the changed files: yamllint, markdownlint, actionlint, zizmor, betterleaks, kustomize build |
 
 ### Why These Rules
 

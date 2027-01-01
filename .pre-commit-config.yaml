@@ -1,59 +1,15 @@
 ---
 default_install_hook_types: [pre-commit, commit-msg]
 repos:
-  - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
+  # The checks that all repositories share
+  - repo: https://github.com/fearfactor3/github-configurations
+    rev: e49791a09498d1b323d0ae9430db83d574dfc8b8  # main, 2027-01-01
     hooks:
-      - id: check-added-large-files
-      - id: check-case-conflict
-      - id: check-executables-have-shebangs
-      - id: check-json
-      - id: check-merge-conflict
-      - id: check-shebang-scripts-are-executable
-      - id: check-yaml
-      - id: detect-private-key
-      - id: end-of-file-fixer
-      - id: fix-byte-order-marker
-      - id: mixed-line-ending
-      - id: no-commit-to-branch
-        # Branches are named <type>/<description>, such as fix/blocked-runs
-        args: [--pattern, "^(?!(feat|fix|build|ci|docs|style|refactor|perf|test|chore|revert)/[a-z0-9]).*"]
-      - id: trailing-whitespace
-  - repo: https://github.com/rhysd/actionlint
-    rev: 914e7df21a07ef503a81201c76d2b11c789d3fca  # frozen: v1.7.12
-    hooks:
-      - id: actionlint
-  - repo: https://github.com/zizmorcore/zizmor-pre-commit
-    rev: a8821fe59d8acea05adef9c37bbe982230518200  # frozen: v1.34.0
-    hooks:
-      - id: zizmor # security of the workflows
-  - repo: https://github.com/betterleaks/betterleaks
-    rev: bc75d2b1c15aa90276023ec7fd4c61ef5853af76  # frozen: v2.0.3
-    hooks:
-      - id: betterleaks # staged changes, on every commit
-      - id: betterleaks # full history, run by CI
-        alias: betterleaks-history
-        entry: betterleaks git --redact
-        stages: [manual]
-  - repo: https://github.com/DavidAnson/markdownlint-cli2
-    rev: f9ea9a3fc0aa417e7aa0eef0d2477acbc75278c3  # frozen: v0.25.0
-    hooks:
-      - id: markdownlint-cli2
-        args: [--config, .github/linters/.markdownlint.json]
+      - id: standard
+      - id: betterleaks-history
+      - id: kustomize
   - repo: https://github.com/compilerla/conventional-pre-commit
     rev: 81d3af62ea96a1f69f0cfa8745f253d3c4740896  # frozen: v4.5.0
     hooks:
       - id: conventional-pre-commit
         args: [--force-scope, --scopes, "base,overlays,kyverno,argocd,ci,deps,docs"]
-  - repo: local
-    hooks:
-      - id: kustomize-build
-        name: kustomize build
-        language: system
-        entry: bash -c 'if ! command -v kustomize &>/dev/null; then
-            echo "  skip kustomize-build (kustomize not installed)";
-            exit 0;
-          fi;
-          kustomize build overlays/dev && kustomize build overlays/prod'
-        pass_filenames: false
-        files: \.(yaml|yml)$

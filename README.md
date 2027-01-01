@@ -16,7 +16,7 @@ GitHub repo (source of truth)
         ▼
   GitHub Actions CI
   ┌─────────────────────────────────────┐
-  │  pre-commit hooks, yamllint,        │
+  │  pre-commit hooks,                  │
   │  kustomize build + kubeconform,     │
   │  kyverno test                       │
   └─────────────────────────────────────┘
@@ -38,12 +38,13 @@ Kyverno ClusterPolicies check security standards at admission time: dev reports 
 ```text
 .
 ├── .github/
-│   ├── linters/              # Linter configs (.yamllint, .markdownlint.json, cspell.json)
+│   ├── linters/              # Linter configs (cspell.json)
 │   ├── renovate.json         # Dependency update rules
 │   ├── tool-checksums.txt    # Hashes for the kubeconform and Kyverno downloads
 │   └── workflows/
 │       ├── lint.yml          # Pre-commit hooks on the changed files
-│       └── validate.yaml     # YAML lint, kustomize build, kubeconform, kyverno test
+│       ├── pr-title.yml      # Pull request title format
+│       └── validate.yaml     # kustomize build, kubeconform, kyverno test
 ├── argocd/
 │   ├── app-dev.yaml          # ArgoCD Application — dev (automated sync)
 │   ├── app-prod.yaml         # ArgoCD Application — prod (manual sync)
@@ -87,7 +88,7 @@ Kyverno ClusterPolicies check security standards at admission time: dev reports 
 
 See [docs/setup.md](docs/setup.md) for full tool installation instructions.
 
-Required: `kubectl`, `kustomize`, `kyverno` CLI, `kubeconform`, `yamllint`, `pre-commit`
+Required: `kubectl`, `kustomize`, `kyverno` CLI, `kubeconform`, `pre-commit`
 
 ### Local validation (no cluster required)
 
@@ -152,5 +153,5 @@ Two-layer feedback system:
 
 | Layer | Tool | Trigger |
 |---|---|---|
-| 1 — Pre-commit | file checks, actionlint, zizmor, betterleaks, markdownlint, commit message, kustomize-build | On every local commit. PRs and pushes to `main` repeat all but the commit message and branch name checks |
-| 2 — CI | yamllint, kustomize build, kubeconform, kyverno test | On every PR |
+| 1 — Pre-commit | file checks, yamllint, markdownlint, actionlint, zizmor, betterleaks, commit message, kustomize-build | On every local commit. PRs and pushes to `main` repeat all but the commit message and branch name checks |
+| 2 — CI | pull request title, kustomize build, kubeconform, kyverno test | On every PR |

@@ -3,7 +3,6 @@
 KUSTOMIZE           ?= kustomize
 KYVERNO             ?= kyverno
 KUBECONFORM         ?= kubeconform
-YAMLLINT            ?= yamllint
 KUBECTL             ?= kubectl
 K8S_VERSION         ?= 1.32.0
 KYVERNO_VERSION     ?= v1.15.3
@@ -21,8 +20,8 @@ INSTALL_DIR         ?= /usr/local/bin
 
 all: lint build validate test ## Run all checks (lint → build → validate → test)
 
-lint: ## YAML style check via yamllint
-	$(YAMLLINT) -c .github/linters/.yamllint .
+lint: ## Run every pre-commit hook on all files
+	SKIP=no-commit-to-branch pre-commit run --all-files
 
 build: ## Render both overlays with kustomize (validates structure)
 	@$(KUSTOMIZE) build overlays/dev  > /dev/null
