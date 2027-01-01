@@ -11,9 +11,8 @@ spec:
     - Egress
   ingress:
     # Only allow traffic from namespaces explicitly labelled nginx-access: "true".
-    # Apply this label to the ingress controller and monitoring namespaces:
-    #   kubectl label namespace ingress-nginx nginx-access=true
-    #   kubectl label namespace monitoring nginx-access=true
+    # Label each namespace whose pods need to call nginx:
+    #   kubectl label namespace <namespace> nginx-access=true
     - from:
         - namespaceSelector:
             matchLabels:

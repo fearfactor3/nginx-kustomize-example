@@ -6,7 +6,7 @@ A production-ready nginx application deployed to Amazon EKS using Kustomize and 
 
 ## Overview
 
-This repository manages the deployment of an nginx application to two isolated EKS environments (`dev` and `prod`) provisioned by [argocd-eks-terraform](https://github.com/fearfactor3/argocd-eks-terraform). Dev deploys automatically on every merge to `main`; prod requires a manual `argocd app sync nginx-prod`.
+This repository manages the deployment of an nginx application to two isolated EKS environments (`dev` and `prod`) provisioned by [argocd-eks-terraform-spacelift-config](https://github.com/fearfactor3/argocd-eks-terraform-spacelift-config) (a private repository). Dev deploys automatically on every merge to `main`; prod requires a manual `argocd app sync nginx-prod`.
 
 ## Architecture
 
@@ -16,19 +16,19 @@ GitHub repo (source of truth)
         ▼
   GitHub Actions CI
   ┌─────────────────────────────────────┐
-  │  yamllint → kustomize build         │
-  │  kubeconform → kyverno test         │
+  │  pre-commit hooks, yamllint,        │
+  │  kustomize build + kubeconform,     │
+  │  kyverno test                       │
   └─────────────────────────────────────┘
         │
         ▼
-  ArgoCD (in-cluster, watches main branch)
-  ┌──────────────────┐  ┌──────────────────┐
-  │  nginx-dev app   │  │  nginx-prod app   │
-  │  overlays/dev    │  │  overlays/prod    │
-  └────────┬─────────┘  └────────┬──────────┘
-           ▼                     ▼
-     EKS argocd-dev        EKS argocd-prod
-     namespace: nginx-dev  namespace: nginx-prod
+  Each cluster runs its own ArgoCD, which watches the main branch
+  ┌──────────────────────┐  ┌──────────────────────┐
+  │  EKS argocd-dev      │  │  EKS argocd-prod     │
+  │  app: nginx-dev      │  │  app: nginx-prod     │
+  │  overlays/dev        │  │  overlays/prod       │
+  │  automated sync      │  │  manual sync         │
+  └──────────────────────┘  └──────────────────────┘
 ```
 
 Kyverno ClusterPolicies check security standards at admission time: dev reports violations, prod blocks them.
@@ -39,6 +39,8 @@ Kyverno ClusterPolicies check security standards at admission time: dev reports 
 .
 ├── .github/
 │   ├── linters/              # Linter configs (.yamllint, cspell.json)
+│   ├── renovate.json         # Dependency update rules
+│   ├── tool-checksums.txt    # Hashes for the kubeconform and Kyverno downloads
 │   └── workflows/
 │       ├── lint.yml          # Pre-commit hooks on the changed files
 │       └── validate.yaml     # YAML lint, kustomize build, kubeconform, kyverno test
@@ -53,7 +55,7 @@ Kyverno ClusterPolicies check security standards at admission time: dev reports 
 │   ├── service.yaml          # ClusterIP, port 80 → targetPort 8080
 │   └── serviceaccount.yaml   # Dedicated SA, automountServiceAccountToken: false
 ├── kyverno/
-│   ├── policies/             # Test copies of the 4 ClusterPolicies owned by argocd-eks-terraform
+│   ├── policies/             # Test copies of the 4 ClusterPolicies owned by argocd-eks-terraform-spacelift-config
 │   └── tests/                # kyverno CLI test suite (passing + failing fixtures)
 ├── overlays/
 │   ├── dev/
@@ -72,6 +74,7 @@ Kyverno ClusterPolicies check security standards at admission time: dev reports 
 ├── docs/
 │   ├── setup.md              # Prerequisites and developer setup
 │   ├── development.md        # Daily workflow and two-layer feedback system
+│   ├── github-rulesets.md    # Branch protection on main
 │   ├── gitops.md             # ArgoCD GitOps workflow
 │   └── kyverno-policies.md   # Policy reference and test guide
 ├── .pre-commit-config.yaml   # Pre-commit hooks (Layer 1 feedback)
@@ -84,7 +87,7 @@ Kyverno ClusterPolicies check security standards at admission time: dev reports 
 
 See [docs/setup.md](docs/setup.md) for full tool installation instructions.
 
-Required: `kubectl`, `kustomize`, `kyverno` CLI, `yamllint`, `pre-commit`
+Required: `kubectl`, `kustomize`, `kyverno` CLI, `kubeconform`, `yamllint`, `pre-commit`
 
 ### Local validation (no cluster required)
 
@@ -106,7 +109,6 @@ helm repo add kyverno https://kyverno.github.io/kyverno/
 helm install kyverno kyverno/kyverno --version 3.5.3 -n kyverno --create-namespace
 
 kubectl apply -f kyverno/policies/
-kubectl apply -f argocd/project.yaml
 kubectl apply -k overlays/dev
 kubectl get pods -n nginx-dev
 ```
@@ -121,18 +123,19 @@ Each cluster runs its own ArgoCD and gets only its own Application. Both targets
 make argocd-apply-dev    # with kubectl pointed at argocd-dev
 make argocd-apply-prod   # with kubectl pointed at argocd-prod
 
-# On the prod cluster, label namespaces that need access to nginx (ingress controller, monitoring)
-kubectl label namespace ingress-nginx nginx-access=true
-kubectl label namespace monitoring nginx-access=true
+# Prod never syncs by itself, including the first time
+argocd app sync nginx-prod
 
 kubectl get applications -n argocd -w
 ```
+
+There is no Ingress yet, so nginx is reachable only from inside the cluster.
 
 See [docs/gitops.md](docs/gitops.md) for the full GitOps workflow.
 
 ## Kyverno Policies
 
-[argocd-eks-terraform](https://github.com/fearfactor3/argocd-eks-terraform) applies four ClusterPolicies to both clusters, in `Audit` mode in dev and `Enforce` mode in prod:
+[argocd-eks-terraform-spacelift-config](https://github.com/fearfactor3/argocd-eks-terraform-spacelift-config) applies four ClusterPolicies to both clusters, in `Audit` mode in dev and `Enforce` mode in prod:
 
 | Policy | Enforcement |
 |---|---|
@@ -149,5 +152,5 @@ Two-layer feedback system:
 
 | Layer | Tool | Trigger |
 |---|---|---|
-| 1 — Pre-commit | file checks, actionlint, zizmor, betterleaks, commit message, kustomize-build | On every local commit + PR |
+| 1 — Pre-commit | file checks, actionlint, zizmor, betterleaks, commit message, kustomize-build | On every local commit. PRs and pushes to `main` repeat all but the commit message and branch name checks |
 | 2 — CI | yamllint, kustomize build, kubeconform, kyverno test | On every PR |
