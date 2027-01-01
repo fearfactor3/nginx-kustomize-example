@@ -12,7 +12,7 @@ jobs:
   title:
     permissions:
       pull-requests: read
-    uses: fearfactor3/github-configurations/.github/workflows/pr-title.yml@e49791a09498d1b323d0ae9430db83d574dfc8b8 # main
+    uses: fearfactor3/github-configurations/.github/workflows/pr-title.yml@04125a5b8fff7ccab44129cbfc8b1910b3190c74 # main
     with:
       require-scope: true
       scopes: |
