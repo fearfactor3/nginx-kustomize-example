@@ -43,6 +43,7 @@ Kyverno ClusterPolicies check security standards at admission time: dev reports 
 │   ├── tool-checksums.txt    # Hashes for the kubeconform and Kyverno downloads
 │   └── workflows/
 │       ├── lint.yml          # Pre-commit hooks on the changed files
+│       ├── pr-title.yml      # Pull request title format
 │       └── validate.yaml     # kustomize build, kubeconform, kyverno test
 ├── argocd/
 │   ├── app-dev.yaml          # ArgoCD Application — dev (automated sync)
@@ -153,4 +154,4 @@ Two-layer feedback system:
 | Layer | Tool | Trigger |
 |---|---|---|
 | 1 — Pre-commit | file checks, yamllint, markdownlint, actionlint, zizmor, betterleaks, commit message, kustomize-build | On every local commit. PRs and pushes to `main` repeat all but the commit message and branch name checks |
-| 2 — CI | kustomize build, kubeconform, kyverno test | On every PR |
+| 2 — CI | pull request title, kustomize build, kubeconform, kyverno test | On every PR |

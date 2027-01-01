@@ -1,0 +1,25 @@
+name: Pull request title
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions: {}
+
+jobs:
+  # Keep the scopes the same as in .pre-commit-config.yaml
+  title:
+    permissions:
+      pull-requests: read
+    uses: fearfactor3/github-configurations/.github/workflows/pr-title.yml@e49791a09498d1b323d0ae9430db83d574dfc8b8 # main, 2027-01-01
+    with:
+      require-scope: true
+      scopes: |
+        base
+        overlays
+        kyverno
+        argocd
+        ci
+        deps
+        docs
