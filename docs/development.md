@@ -11,7 +11,7 @@ Changes are validated at two points before reaching the cluster:
 | 1 — Pre-commit | file checks, yamllint, markdownlint, actionlint, zizmor, betterleaks, commit message, kustomize-build | Every local commit, and again on PRs and `main` (`lint.yml`) | File syntax, YAML style, workflow security, secrets, Markdown style, commit message format, overlay renders |
 | 2 — CI | pull request title, kustomize build, kubeconform, kyverno test | Every PR | Title format, schema, Kyverno policy correctness |
 
-`image-scan.yml` also scans the nginx image with Trivy every Monday, and on PRs that change `base/deployment.yaml`. It fails on high or critical vulnerabilities that have a fix. To solve one, move to a newer image tag in `base/deployment.yaml`.
+`image-scan.yml` also scans the nginx image with Trivy every Monday, and on PRs that change `base/deployment.yaml`. The scan is shared from `github-configurations`, and fails on high or critical vulnerabilities that have a fix. To solve one, move to a newer image tag in `base/deployment.yaml`.
 
 Fix failures at the lowest layer first. CI repeats the pre-commit hooks, except the commit message and branch name checks, which run only on your machine.
 
