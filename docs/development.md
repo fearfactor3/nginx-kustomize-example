@@ -11,6 +11,8 @@ Changes are validated at two points before reaching the cluster:
 | 1 — Pre-commit | file checks, yamllint, markdownlint, actionlint, zizmor, betterleaks, commit message, kustomize-build | Every local commit, and again on PRs and `main` (`lint.yml`) | File syntax, YAML style, workflow security, secrets, Markdown style, commit message format, overlay renders |
 | 2 — CI | pull request title, kustomize build, kubeconform, kyverno test | Every PR | Title format, schema, Kyverno policy correctness |
 
+`image-scan.yml` also scans the nginx image with Trivy every Monday, and on PRs that change `base/deployment.yaml`. It fails on high or critical vulnerabilities that have a fix. To solve one, move to a newer image tag in `base/deployment.yaml`.
+
 Fix failures at the lowest layer first. CI repeats the pre-commit hooks, except the commit message and branch name checks, which run only on your machine.
 
 Most hooks and their rules come from the shared `standard` and `kustomize` hooks in [github-configurations](https://github.com/fearfactor3/github-configurations). `.pre-commit-config.yaml` turns them on and adds the commit scopes that this repository allows. To skip a single check, use its own name, such as `SKIP=yamllint git commit`.
@@ -28,7 +30,7 @@ Or individually:
 ```shell
 make lint      # every pre-commit hook on all files
 make build     # kustomize build for dev + prod overlays
-make validate  # kubeconform K8s 1.32 schema validation
+make validate  # kubeconform schemas: both overlays (K8s 1.32), argocd/ and kyverno/policies/
 make test      # kyverno CLI policy tests — expect 14 passed, 0 failed
 ```
 

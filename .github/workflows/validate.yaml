@@ -23,6 +23,8 @@ env:
   KYVERNO_VERSION: "v1.15.3" # same as the clusters
   KUSTOMIZE_VERSION: "5.8.3"
   K8S_VERSION: "1.32.0"
+  # ArgoCD and Kyverno schemas. Keep the same as in the Makefile.
+  CRD_SCHEMAS: "https://raw.githubusercontent.com/datreeio/CRDs-catalog/30883252474b5f2f5eba6a187d7bdc40da0678da/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
 
 jobs:
   kubeconform:
@@ -54,10 +56,12 @@ jobs:
           kustomize build overlays/${{ matrix.overlay }} | kubeconform \
             -strict \
             -summary \
-            -ignore-missing-schemas \
             -kubernetes-version ${{ env.K8S_VERSION }} \
             -schema-location default \
             -output json | tee /tmp/kubeconform-${{ matrix.overlay }}.json
+
+      - name: Validate the ArgoCD and Kyverno files
+        run: kubeconform -strict -summary -schema-location "$CRD_SCHEMAS" argocd kyverno/policies
 
       - name: Write job summary
         if: always()

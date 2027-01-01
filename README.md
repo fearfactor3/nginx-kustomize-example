@@ -38,10 +38,10 @@ Kyverno ClusterPolicies check security standards at admission time: dev reports 
 ```text
 .
 ├── .github/
-│   ├── linters/              # Linter configs (cspell.json)
 │   ├── renovate.json         # Dependency update rules
-│   ├── tool-checksums.txt    # Hashes for the kubeconform and Kyverno downloads
+│   ├── tool-checksums.txt    # Hashes for the kubeconform, Kyverno and Trivy downloads
 │   └── workflows/
+│       ├── image-scan.yml    # Weekly vulnerability scan of the nginx image
 │       ├── lint.yml          # Pre-commit hooks on the changed files
 │       ├── pr-title.yml      # Pull request title format
 │       └── validate.yaml     # kustomize build, kubeconform, kyverno test
@@ -155,3 +155,5 @@ Two-layer feedback system:
 |---|---|---|
 | 1 — Pre-commit | file checks, yamllint, markdownlint, actionlint, zizmor, betterleaks, commit message, kustomize-build | On every local commit. PRs and pushes to `main` repeat all but the commit message and branch name checks |
 | 2 — CI | pull request title, kustomize build, kubeconform, kyverno test | On every PR |
+
+Trivy also scans the nginx image every Monday, and on PRs that change `base/deployment.yaml`.

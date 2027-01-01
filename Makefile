@@ -9,6 +9,8 @@ KYVERNO_VERSION     ?= v1.15.3
 KUBECONFORM_VERSION ?= v0.8.0
 KUSTOMIZE_VERSION   ?= 5.8.3
 INSTALL_DIR         ?= /usr/local/bin
+# ArgoCD and Kyverno schemas. Keep the same as in validate.yaml.
+CRD_SCHEMAS         ?= https://raw.githubusercontent.com/datreeio/CRDs-catalog/30883252474b5f2f5eba6a187d7bdc40da0678da/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json
 
 .PHONY: all lint build validate test \
         argocd-apply-dev argocd-apply-prod \
@@ -28,8 +30,9 @@ build: ## Render both overlays with kustomize (validates structure)
 	@$(KUSTOMIZE) build overlays/prod > /dev/null
 
 validate: ## Schema validation against K8s $(K8S_VERSION) via kubeconform
-	$(KUSTOMIZE) build overlays/dev  | $(KUBECONFORM) -strict -summary -ignore-missing-schemas -kubernetes-version $(K8S_VERSION) -schema-location default
-	$(KUSTOMIZE) build overlays/prod | $(KUBECONFORM) -strict -summary -ignore-missing-schemas -kubernetes-version $(K8S_VERSION) -schema-location default
+	$(KUSTOMIZE) build overlays/dev  | $(KUBECONFORM) -strict -summary -kubernetes-version $(K8S_VERSION) -schema-location default
+	$(KUSTOMIZE) build overlays/prod | $(KUBECONFORM) -strict -summary -kubernetes-version $(K8S_VERSION) -schema-location default
+	$(KUBECONFORM) -strict -summary -schema-location '$(CRD_SCHEMAS)' argocd kyverno/policies
 
 test: ## Kyverno CLI policy tests — expect 14 passed, 0 failed
 	@command -v $(KYVERNO) > /dev/null || { echo "error: kyverno not found (run make install-tools)"; exit 1; }
@@ -51,7 +54,7 @@ argocd-apply-prod: check-context ## Register the prod Application (run against t
 
 ## ── Per-environment operations ───────────────────────────────────────────────
 
-apply-dev: ## Apply dev overlay (kubectl apply -k overlays/dev)
+apply-dev: check-context ## Apply dev overlay — confirms kubectl context first
 	$(KUBECTL) apply -k overlays/dev
 
 apply-prod: check-context ## Apply prod overlay — confirms kubectl context first
