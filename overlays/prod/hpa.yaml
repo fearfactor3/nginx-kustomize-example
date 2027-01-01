@@ -34,9 +34,4 @@ spec:
         - type: Pods
           value: 2
           periodSeconds: 90
-    scaleUp:
-      stabilizationWindowSeconds: 0
-      policies:
-        - type: Pods
-          value: 2
-          periodSeconds: 60
+    # No scaleUp: the default adds up to 4 pods, or doubles them, every 15 seconds.

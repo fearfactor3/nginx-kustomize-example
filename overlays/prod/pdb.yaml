@@ -3,7 +3,8 @@ kind: PodDisruptionBudget
 metadata:
   name: nginx-pdb
 spec:
-  minAvailable: 2
+  # One at a time at any replica count. minAvailable: 2 would allow 8 of 10 at once.
+  maxUnavailable: 1
   selector:
     matchLabels:
       app: nginx
