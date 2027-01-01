@@ -14,7 +14,7 @@ Rulesets are configured via the GitHub API and documented here for auditability.
 | Block force pushes | Enabled (non-fast-forward) |
 | Require linear history | Enabled — the repository allows squash merging only |
 | Require pull request | Enabled, with no approvals required (single maintainer) |
-| Require status checks | All 4 checks must pass; branch must be up to date |
+| Require status checks | All 5 checks must pass; branch must be up to date |
 
 ### Required Status Checks
 
@@ -26,12 +26,21 @@ All of the following must be green before a PR can merge:
 | `Schema Validation (prod)` | `validate.yaml` | kubeconform K8s 1.32 schema — prod overlay |
 | `Kyverno Policy Tests` | `validate.yaml` | kyverno CLI policy test suite |
 | `pre-commit / Pre-commit` | `lint.yml` | pre-commit hooks on the changed files: yamllint, markdownlint, actionlint, zizmor, betterleaks, kustomize build |
+| `title / Title` | `pr-title.yml` | pull request title: type, scope and length |
 
 ### Why These Rules
 
 - **Linear history** keeps `git log` readable and makes bisect/revert straightforward
 - **Status checks + up-to-date branch** prevents a situation where a PR passes CI on a
   stale base but the merged result would fail
+
+## Repository Settings
+
+These are repository settings, not part of the ruleset:
+
+- Squash merging is the only merge method.
+- The squash commit takes the pull request title, which `title / Title` checks. GitHub's default uses the commit message instead when a pull request has one commit.
+- GitHub deletes the branch after the merge.
 
 ## Bypass Actors
 

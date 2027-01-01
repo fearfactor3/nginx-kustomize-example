@@ -103,6 +103,6 @@ docs(docs): update repository structure tree
 - Open a PR against `main`
 - `main` is protected — the `no-commit-to-branch` pre-commit hook blocks commits to it and to branches with other names
 - All CI checks must pass before merge
-- PRs are squash merged, and GitHub then deletes the branch
+- PRs are squash merged with the PR title as the commit title, and GitHub then deletes the branch
 - Update `README.md` and `docs/` in the same PR as the change they describe
 - Merging to `main` automatically syncs **dev only** — prod requires a manual `argocd app sync nginx-prod`
