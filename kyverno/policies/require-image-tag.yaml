@@ -27,10 +27,7 @@ spec:
       validate:
         message: "An image tag is required and must not be 'latest'."
         foreach:
-          - list: >-
-              request.object.spec.containers +
-              request.object.spec.initContainers +
-              request.object.spec.ephemeralContainers
+          - list: "request.object.spec.[containers, initContainers, ephemeralContainers][]"
             deny:
               conditions:
                 any:

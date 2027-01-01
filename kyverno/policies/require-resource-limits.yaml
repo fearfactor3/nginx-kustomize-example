@@ -27,16 +27,10 @@ spec:
       validate:
         message: "CPU and memory limits are required for all containers."
         foreach:
-          - list: >-
-              request.object.spec.containers +
-              request.object.spec.initContainers +
-              request.object.spec.ephemeralContainers
-            deny:
-              conditions:
-                any:
-                  - key: "{{ element.resources.limits.cpu | length(@) }}"
-                    operator: Equals
-                    value: 0
-                  - key: "{{ element.resources.limits.memory | length(@) }}"
-                    operator: Equals
-                    value: 0
+          # Kubernetes does not allow resources on ephemeral containers.
+          - list: "request.object.spec.[containers, initContainers][]"
+            pattern:
+              resources:
+                limits:
+                  cpu: "?*"
+                  memory: "?*"

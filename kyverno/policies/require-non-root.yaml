@@ -50,19 +50,11 @@ spec:
       validate:
         message: "Containers must not override runAsNonRoot or set runAsUser: 0."
         foreach:
-          - list: >-
-              request.object.spec.containers +
-              request.object.spec.initContainers +
-              request.object.spec.ephemeralContainers
-            deny:
-              conditions:
-                any:
-                  - key: "{{ element.securityContext.runAsNonRoot }}"
-                    operator: Equals
-                    value: false
-                  - key: "{{ element.securityContext.runAsUser }}"
-                    operator: Equals
-                    value: 0
+          - list: "request.object.spec.[containers, initContainers, ephemeralContainers][]"
+            pattern:
+              =(securityContext):
+                =(runAsNonRoot): true
+                =(runAsUser): ">0"
     - name: require-drop-all
       match:
         any:
@@ -80,13 +72,10 @@ spec:
       validate:
         message: "Containers must drop ALL capabilities."
         foreach:
-          - list: >-
-              request.object.spec.containers +
-              request.object.spec.initContainers +
-              request.object.spec.ephemeralContainers
+          - list: "request.object.spec.[containers, initContainers, ephemeralContainers][]"
             deny:
               conditions:
                 all:
-                  - key: "DROP"
+                  - key: "ALL"
                     operator: AnyNotIn
-                    value: "{{ element.securityContext.capabilities.drop[] | map(&to_upper(@), @) }}"
+                    value: "{{ element.securityContext.capabilities.drop[] || `[]` }}"

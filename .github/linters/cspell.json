@@ -5,6 +5,7 @@
   "words": [
     "actionlint",
     "argocd",
+    "betterleaks",
     "commitlint",
     "commitlintrc",
     "eksbuild",
@@ -17,22 +18,18 @@
     "imranismail",
     "kubeconform",
     "kyverno",
-    "markdownlint",
-    "megalinter",
     "misconfigs",
     "sarif",
     "SARIF",
     "selfheal",
     "Spacelift",
     "tfvars",
-    "trivy",
-    "trufflehog",
     "yamllint",
     "yamldecode",
-    "yannh"
+    "yannh",
+    "zizmor"
   ],
   "ignorePaths": [
-    "megalinter-reports/",
     ".git/"
   ]
 }

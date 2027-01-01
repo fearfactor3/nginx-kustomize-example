@@ -7,9 +7,9 @@ Prerequisites and one-time developer setup for working with this repository.
 | Tool | Version | Install |
 | --- | --- | --- |
 | `kubectl` | >= 1.29 | [docs](https://kubernetes.io/docs/tasks/tools/) |
-| `kustomize` | >= 5.4 | `brew install kustomize` |
-| `kyverno` CLI | v1.13.6 | See below |
-| `kubeconform` | v0.6.7 | See below |
+| `kustomize` | >= 5.8 | `brew install kustomize` |
+| `kyverno` CLI | v1.15.3 | See below |
+| `kubeconform` | v0.8.0 | See below |
 | `yamllint` | >= 1.35 | `pip install yamllint` |
 | `pre-commit` | >= 3.x | `pip install pre-commit` |
 | `argocd` CLI | >= 2.x | `brew install argocd` (EKS prod sync only) |
@@ -20,11 +20,11 @@ Prerequisites and one-time developer setup for working with this repository.
 
 ```shell
 # macOS (arm64)
-curl -sSL https://github.com/kyverno/kyverno/releases/download/v1.13.6/kyverno-cli_v1.13.6_darwin_arm64.tar.gz \
+curl -sSL https://github.com/kyverno/kyverno/releases/download/v1.15.3/kyverno-cli_v1.15.3_darwin_arm64.tar.gz \
   | tar -xz -C /usr/local/bin kyverno
 
 # macOS (x86_64)
-curl -sSL https://github.com/kyverno/kyverno/releases/download/v1.13.6/kyverno-cli_v1.13.6_darwin_x86_64.tar.gz \
+curl -sSL https://github.com/kyverno/kyverno/releases/download/v1.15.3/kyverno-cli_v1.15.3_darwin_x86_64.tar.gz \
   | tar -xz -C /usr/local/bin kyverno
 
 # Or via Makefile (Linux/macOS auto-detects arch)
@@ -46,12 +46,12 @@ make install-tools
 Install hooks after cloning:
 
 ```shell
-pre-commit install --install-hooks
+make pre-commit-install
 ```
 
 This installs two hook types:
 
-- `pre-commit` — runs on every `git commit`: YAML syntax check, whitespace cleanup, large-file guard, no-commit-to-main, kustomize build validation
+- `pre-commit` — runs on every `git commit`: YAML and JSON syntax, whitespace cleanup, large-file guard, branch names, GitHub Actions checks (actionlint, zizmor), secret scan (betterleaks), kustomize build validation
 - `commit-msg` — runs on every commit message: enforces conventional commit format (see [development.md](development.md))
 
 ## EKS Cluster Access
@@ -75,17 +75,13 @@ kubectl get applications -n argocd
 
 ## First-Time Cluster Bootstrap
 
-Kyverno and its ClusterPolicies are managed by the `stacks/kyverno` stack in
-[argocd-eks-terraform](https://github.com/fearfactor3/argocd-eks-terraform) and are
-applied automatically via Spacelift. The policy YAML files in `kyverno/policies/`
-are the source of truth — Terraform fetches them from `main` at apply time.
-No manual policy steps are required here.
-
-After gaining cluster access, apply the ArgoCD AppProject and Applications once per
-cluster. ArgoCD will manage all subsequent changes via GitOps.
+Kyverno and its ClusterPolicies are applied by the `stacks/kyverno` stack in
+[argocd-eks-terraform](https://github.com/fearfactor3/argocd-eks-terraform) via
+Spacelift. Do not apply the policies by hand: the next Terraform run would revert
+them. Once the kyverno stack is healthy, register the ArgoCD Applications.
 
 ```shell
-# 1. Create the ArgoCD AppProject (restricts sources, destinations, and resource types)
+# 1. Create the ArgoCD AppProject
 kubectl apply -f argocd/project.yaml
 
 # 2. Register the ArgoCD Applications

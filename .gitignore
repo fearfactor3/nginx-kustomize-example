@@ -20,9 +20,6 @@ kubeconfig.yaml
 kustomize-output/
 rendered/
 
-# MegaLinter report output
-megalinter-reports/
-
 # Kyverno CLI test output
 kyverno-report*.json
 

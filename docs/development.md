@@ -2,15 +2,14 @@
 
 Daily workflow for contributing to this repository.
 
-## Three-Layer Feedback System
+## Two-Layer Feedback System
 
-Changes are validated at three points before reaching the cluster:
+Changes are validated at two points before reaching the cluster:
 
 | Layer | Tool | When | What it checks |
 | --- | --- | --- | --- |
-| 1 — Pre-commit | check-yaml, commitlint, kustomize-build | Every local commit | YAML syntax, commit message format, overlay renders |
+| 1 — Pre-commit | file checks, actionlint, zizmor, betterleaks, commit message, kustomize-build | Every local commit + PR (`lint.yml`) | File syntax, workflow security, secrets, commit message format, overlay renders |
 | 2 — CI | yamllint, kustomize build, kubeconform, kyverno test | Every PR | Style, schema, Kyverno policy correctness |
-| 3 — MegaLinter | actionlint, gitleaks, trufflehog, trivy, cspell, yamllint, markdownlint | Every PR + weekly | Secrets, CVEs, workflow syntax, spelling, Markdown quality |
 
 Fix failures at the lowest layer first — a pre-commit failure means the issue would also fail CI.
 
@@ -28,7 +27,7 @@ Or individually:
 make lint      # yamllint style check
 make build     # kustomize build for dev + prod overlays
 make validate  # kubeconform K8s 1.32 schema validation
-make test      # kyverno CLI policy tests — expect pass:10 fail:0
+make test      # kyverno CLI policy tests — expect 14 passed, 0 failed
 ```
 
 ## Minikube Workflow
@@ -44,9 +43,8 @@ minikube addons enable metrics-server
 helm repo add kyverno https://kyverno.github.io/kyverno/
 helm install kyverno kyverno/kyverno --version 3.5.3 -n kyverno --create-namespace
 
-# 3. Apply ClusterPolicies (managed by argocd-eks-terraform in production)
-#    For local testing, apply the policy YAMLs directly from that repo or copy them
-kubectl apply -f <path-to-argocd-eks-terraform>/stacks/kyverno/policies/
+# 3. Apply Kyverno ClusterPolicies (minikube only, Terraform applies them on EKS)
+kubectl apply -f kyverno/policies/
 
 # 4. Apply ArgoCD AppProject
 kubectl apply -f argocd/project.yaml
@@ -83,9 +81,9 @@ Commits must follow the [Conventional Commits](https://www.conventionalcommits.o
 type(scope): short description
 ```
 
-Enforced by commitlint at `commit-msg` hook time.
+Enforced by the `conventional-pre-commit` hook at `commit-msg` time. The scope is required.
 
-**Allowed types:** `fix`, `feat`, `docs`, `style`, `refactor`, `test`, `chore`, `ci`
+**Allowed types:** `fix`, `feat`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `chore`, `ci`, `revert`
 
 **Allowed scopes:** `base`, `overlays`, `kyverno`, `argocd`, `ci`, `deps`, `docs`
 
@@ -95,14 +93,14 @@ Examples:
 feat(base): add startupProbe to nginx deployment
 fix(overlays): right-size prod CPU and memory requests
 feat(kyverno): add ephemeralContainers to require-non-root foreach
-chore(ci): pin kyverno CLI to v1.13.6
-docs(readme): update repository structure tree
+chore(ci): pin kyverno CLI to v1.15.3
+docs(docs): update repository structure tree
 ```
 
 ## Branch Strategy
 
-- Work on feature branches (`feat/`, `fix/`, `chore/`, etc.)
+- Name branches `<type>/<description>`, such as `fix/policy-enforcement`, with a type from the list above
 - Open a PR against `main`
-- `main` is protected — direct commits are blocked by the `no-commit-to-branch` pre-commit hook
-- All CI and MegaLinter checks must pass before merge
+- `main` is protected — the `no-commit-to-branch` pre-commit hook blocks commits to it and to branches with other names
+- All CI checks must pass before merge
 - Merging to `main` automatically syncs **dev only** — prod requires a manual `argocd app sync nginx-prod`
