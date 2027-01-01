@@ -10,8 +10,7 @@ Prerequisites and one-time developer setup for working with this repository.
 | `kustomize` | >= 5.8 | `brew install kustomize` |
 | `kyverno` CLI | v1.15.3 | See below |
 | `kubeconform` | v0.8.0 | See below |
-| `yamllint` | >= 1.35 | `pip install yamllint` |
-| `pre-commit` | >= 3.x | `pip install pre-commit` |
+| `pre-commit` | >= 4.4 | `pip install pre-commit` |
 | `argocd` CLI | >= 2.x | `brew install argocd` (EKS prod sync only) |
 | `helm` | >= 3.x | `brew install helm` (minikube testing only) |
 | `minikube` | >= 1.33 | `brew install minikube` (optional) |
@@ -38,7 +37,7 @@ make pre-commit-install
 
 This installs two hook types:
 
-- `pre-commit` — runs on every `git commit`: YAML and JSON syntax, whitespace cleanup, large-file guard, branch names, GitHub Actions checks (actionlint, zizmor), secret scan (betterleaks), Markdown style (markdownlint), kustomize build validation
+- `pre-commit` — runs on every `git commit`: YAML and JSON syntax, YAML style (yamllint), whitespace cleanup, large-file guard, branch names, GitHub Actions checks (actionlint, zizmor), secret scan (betterleaks), Markdown style (markdownlint), kustomize build validation
 - `commit-msg` — runs on every commit message: enforces conventional commit format (see [development.md](development.md))
 
 ## EKS Cluster Access

@@ -23,7 +23,7 @@ rendered/
 # Kyverno CLI test output
 kyverno-report*.json
 
-# pip / Python (yamllint install)
+# Python
 __pycache__/
 *.pyc
 .venv/
