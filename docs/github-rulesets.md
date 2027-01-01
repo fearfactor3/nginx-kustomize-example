@@ -12,7 +12,7 @@ Rulesets are configured via the GitHub API and documented here for auditability.
 | --- | --- |
 | Block deletion | Enabled |
 | Block force pushes | Enabled (non-fast-forward) |
-| Require linear history | Enabled — squash or rebase only, no merge commits |
+| Require linear history | Enabled — the repository allows squash merging only |
 | Require pull request | Enabled, with no approvals required (single maintainer) |
 | Require status checks | All 5 checks must pass; branch must be up to date |
 

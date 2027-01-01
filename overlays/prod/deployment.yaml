@@ -15,10 +15,13 @@ spec:
           labelSelector:
             matchLabels:
               app: nginx
-        # DoNotSchedule: hard anti-affinity within a zone — no two replicas on same node.
+        # DoNotSchedule: keep pod counts per node within 1 of each other.
+        # Honor: skip drained nodes, which otherwise count as empty and block
+        # replacement pods on the remaining nodes.
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
           whenUnsatisfiable: DoNotSchedule
+          nodeTaintsPolicy: Honor
           labelSelector:
             matchLabels:
               app: nginx
