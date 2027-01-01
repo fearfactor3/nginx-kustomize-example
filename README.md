@@ -5,7 +5,6 @@ A production-ready nginx application deployed to Amazon EKS using Kustomize and 
 > **Before you begin:** Replace `YOUR_ORG` throughout this repository with your actual GitHub organization or username. Search with `grep -r YOUR_ORG .`
 
 [![validate](https://github.com/YOUR_ORG/nginx-kustomize-example/actions/workflows/validate.yaml/badge.svg)](https://github.com/YOUR_ORG/nginx-kustomize-example/actions/workflows/validate.yaml)
-[![MegaLinter](https://github.com/YOUR_ORG/nginx-kustomize-example/actions/workflows/mega-linter.yml/badge.svg)](https://github.com/YOUR_ORG/nginx-kustomize-example/actions/workflows/mega-linter.yml)
 
 ## Overview
 
@@ -34,17 +33,17 @@ GitHub repo (source of truth)
      namespace: nginx-dev  namespace: nginx-prod
 ```
 
-Kyverno ClusterPolicies enforce security standards at admission time on both clusters.
+Kyverno ClusterPolicies check security standards at admission time: dev reports violations, prod blocks them.
 
 ## Repository Structure
 
 ```text
 .
 ├── .github/
-│   ├── linters/              # Linter configs (.yamllint, .commitlintrc.yaml, .markdownlint.json)
+│   ├── linters/              # Linter configs (.yamllint, cspell.json)
 │   └── workflows/
-│       ├── validate.yaml     # YAML lint, kustomize build, kubeconform, kyverno test
-│       └── mega-linter.yml   # MegaLinter (cupcake flavor) — YAML, Markdown, Trivy, Gitleaks
+│       ├── lint.yml          # Pre-commit hooks on the changed files
+│       └── validate.yaml     # YAML lint, kustomize build, kubeconform, kyverno test
 ├── argocd/
 │   ├── app-dev.yaml          # ArgoCD Application — dev (automated sync)
 │   ├── app-prod.yaml         # ArgoCD Application — prod (manual sync)
@@ -56,7 +55,7 @@ Kyverno ClusterPolicies enforce security standards at admission time on both clu
 │   ├── service.yaml          # ClusterIP, port 80 → targetPort 8080
 │   └── serviceaccount.yaml   # Dedicated SA, automountServiceAccountToken: false
 ├── kyverno/
-│   ├── policies/             # 4 ClusterPolicies (Enforce mode, covers ephemeralContainers)
+│   ├── policies/             # Test copies of the 4 ClusterPolicies owned by argocd-eks-terraform
 │   └── tests/                # kyverno CLI test suite (passing + failing fixtures)
 ├── overlays/
 │   ├── dev/
@@ -74,10 +73,9 @@ Kyverno ClusterPolicies enforce security standards at admission time on both clu
 │       └── resource-quota.yaml  # ResourceQuota + LimitRange
 ├── docs/
 │   ├── setup.md              # Prerequisites and developer setup
-│   ├── development.md        # Daily workflow and three-layer feedback system
+│   ├── development.md        # Daily workflow and two-layer feedback system
 │   ├── gitops.md             # ArgoCD GitOps workflow
 │   └── kyverno-policies.md   # Policy reference and test guide
-├── .mega-linter.yml          # MegaLinter configuration (cupcake flavor)
 ├── .pre-commit-config.yaml   # Pre-commit hooks (Layer 1 feedback)
 └── Makefile                  # Local development targets
 ```
@@ -94,7 +92,7 @@ Required: `kubectl`, `kustomize`, `kyverno` CLI, `yamllint`, `pre-commit`
 
 ```shell
 # Install pre-commit hooks
-pre-commit install --install-hooks
+make pre-commit-install
 
 # Run all checks
 make all
@@ -107,7 +105,7 @@ minikube start
 minikube addons enable metrics-server
 
 helm repo add kyverno https://kyverno.github.io/kyverno/
-helm install kyverno kyverno/kyverno --version 3.3.7 -n kyverno --create-namespace
+helm install kyverno kyverno/kyverno --version 3.5.3 -n kyverno --create-namespace
 
 kubectl apply -f kyverno/policies/
 kubectl apply -f argocd/project.yaml
@@ -122,7 +120,6 @@ See [docs/development.md](docs/development.md) for the full minikube workflow.
 Update `repoURL` in [argocd/app-dev.yaml](argocd/app-dev.yaml) and [argocd/app-prod.yaml](argocd/app-prod.yaml), then:
 
 ```shell
-kubectl apply -f kyverno/policies/
 kubectl apply -f argocd/project.yaml
 kubectl apply -f argocd/app-dev.yaml
 kubectl apply -f argocd/app-prod.yaml
@@ -138,7 +135,7 @@ See [docs/gitops.md](docs/gitops.md) for the full GitOps workflow.
 
 ## Kyverno Policies
 
-Four ClusterPolicies run in `Enforce` mode on both clusters:
+[argocd-eks-terraform](https://github.com/fearfactor3/argocd-eks-terraform) applies four ClusterPolicies to both clusters, in `Audit` mode in dev and `Enforce` mode in prod:
 
 | Policy | Enforcement |
 |---|---|
@@ -151,10 +148,9 @@ See [docs/kyverno-policies.md](docs/kyverno-policies.md) for the full policy ref
 
 ## CI/CD
 
-Three-layer feedback system:
+Two-layer feedback system:
 
 | Layer | Tool | Trigger |
 |---|---|---|
-| 1 — Pre-commit | check-yaml, commitlint, kustomize-build | On every local commit |
+| 1 — Pre-commit | file checks, actionlint, zizmor, betterleaks, commit message, kustomize-build | On every local commit + PR |
 | 2 — CI | yamllint, kustomize build, kubeconform, kyverno test | On every PR |
-| 3 — MegaLinter | actionlint, gitleaks, trivy, yamllint, markdownlint | On every PR + weekly |

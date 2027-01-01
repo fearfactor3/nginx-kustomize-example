@@ -2,17 +2,18 @@
 
 Reference for the four ClusterPolicies in this repository.
 
-> **Source of truth:** `kyverno/policies/` in this repo. Policies are fetched
-> directly from `main` by `argocd-eks-terraform/stacks/kyverno/policies.tf`
-> via `data "http"` + `yamldecode()` and applied to both EKS clusters via
-> Spacelift. To update a policy: edit the YAML here, merge to `main`, then
-> trigger a Spacelift run on the kyverno stack.
+> **Source of truth:** `stacks/kyverno/policies/` in
+> [argocd-eks-terraform](https://github.com/fearfactor3/argocd-eks-terraform).
+> Terraform applies the policies to both clusters via Spacelift, in `Audit` mode in
+> dev and `Enforce` mode in prod. The copies in `kyverno/policies/` here are for
+> tests and minikube only. Never apply them to EKS, because the next Terraform run
+> would revert them.
 
 ## Policy Overview
 
-All policies run in `Enforce` mode and target `Pod` resources. Targeting Pods (rather than Deployments) ensures enforcement across all workload types — Deployments, DaemonSets, StatefulSets, Jobs, and manual pod creation.
+All policies target `Pod` resources. Targeting Pods (rather than Deployments) ensures enforcement across all workload types — Deployments, DaemonSets, StatefulSets, Jobs, and manual pod creation.
 
-Most `foreach` rules cover `containers`, `initContainers`, and `ephemeralContainers`, preventing policy bypass via `kubectl debug`. The exception is `require-probes` — probes are not valid on ephemeral containers and that policy intentionally targets `containers` only.
+Most `foreach` rules cover `containers`, `initContainers`, and `ephemeralContainers`, preventing policy bypass via `kubectl debug`. There are two exceptions, because Kubernetes does not allow probes or resources on ephemeral containers: `require-probes` targets `containers` only, and `require-resource-limits` targets `containers` and `initContainers`.
 
 | Policy | File | What it enforces |
 | --- | --- | --- |
@@ -110,20 +111,18 @@ make test
 Expected output:
 
 ```text
-Executing nginx-policy-tests...
-pass: 10, fail: 0, skip: 0, error: 0
+Test Summary: 14 tests passed and 0 tests failed
 ```
+
+Kyverno counts skipped and errored rules as passed. `make test` and CI therefore also fail if the results contain `Excluded` or `got error`.
 
 ## Adding a New Policy
 
-1. Create `kyverno/policies/<policy-name>.yaml` as a `ClusterPolicy` targeting `Pod`
-2. Add a `data "http"` + `kubernetes_manifest` block to `stacks/kyverno/policies.tf`
-   in [argocd-eks-terraform](https://github.com/fearfactor3/argocd-eks-terraform)
-   pointing at the new file URL
+1. Create the `ClusterPolicy`, targeting `Pod`, in `stacks/kyverno/policies/` in
+   `argocd-eks-terraform`, with its tests in `stacks/kyverno/tests/`
+2. Copy the policy to `kyverno/policies/` here, with `validationFailureAction: Enforce`
 3. Add a failing test fixture to `kyverno/tests/resources/fail-<violation>.yaml`
 4. Update `kyverno/tests/kyverno-test.yaml` with the expected result
 5. Run `make test` locally to validate before opening a PR
-6. Merge to `main` — Spacelift picks up the new URL and applies the policy
 
-Use `validationFailureAction: Audit` during development to observe violations
-without blocking pods, then switch to `Enforce` once validated.
+Dev runs in `Audit` mode, so check the violations there before the policy reaches prod.

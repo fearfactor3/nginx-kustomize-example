@@ -1,0 +1,16 @@
+name: Lint
+
+on:
+  pull_request:
+    branches: [main]
+  # Pull requests can only read caches that were saved on main or by themselves
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  pre-commit:
+    permissions:
+      contents: read
+    uses: fearfactor3/github-configurations/.github/workflows/pre-commit.yml@fe54ed7745c346790406676a3152b3b45096db62 # main, 2026-12-31
